@@ -2,26 +2,24 @@
 function parseDurationText(text) {
   if (!text) return 0;
 
-  text = text.toLowerCase().replace(/\s+/g, ""); // alles klein, Leerzeichen entfernen
+  text = text.toLowerCase().replace(/\s+/g, ""); // normalize to lowercase and remove whitespace
   let totalMinutes = 0;
 
-  // Stunden optional: "7h", "7hr", "7heure"
+  // Optional hours: "7h", "7hr", "7heure"
   const hrMatch = text.match(/(\d+)(h|hr|heure)/);
   if (hrMatch) totalMinutes += parseInt(hrMatch[1], 10) * 60;
 
-  // Minuten optional: "17min", "17m", "17minute"
+  // Optional minutes: "17min", "17m", "17minute"
   const minMatch = text.match(/(\d+)(m|min|minute)/);
   if (minMatch) totalMinutes += parseInt(minMatch[1], 10);
 
   return totalMinutes;
 }
 
-
-// ----------------- eBird Daten Extraktion inkl. Koordinaten und Ortsname -----------------
-// ----------------- eBird Daten Extraktion inkl. Koordinaten und Ortsname -----------------
+// ----------------- eBird Data Extraction including Coordinates and Location -----------------
 function extractEbirdData() {
   try {
-    // Startzeit auslesen
+    // Read start time
     let startDate = null;
     const timeEl =
       document.querySelector("div.SectionHeading-heading time[datetime]") ||
@@ -34,7 +32,7 @@ function extractEbirdData() {
     }
     if (!startDate) startDate = new Date();
 
-    // Dauer aus Badge
+    // Duration from badge
     const durationLabel = Array.from(document.querySelectorAll(".Badge-label"))
       .find(span => /(\d+\s*(h|hr|heure|m|min|minute))/.test(span.textContent.toLowerCase()));
 
@@ -43,29 +41,29 @@ function extractEbirdData() {
 
     const endDate = new Date(startDate.getTime() + durationMinutes * 60 * 1000);
 
-    // Kommentar
+    // Comment
     let comment = "";
     const commentEl = document.querySelector('section[aria-labelledby="checklist-comments"] p:not(.u-text-1)');
     if (commentEl) comment = commentEl.textContent.trim();
 
-    // Koordinaten
+    // Coordinates
     let lat = null, lon = null;
     const mapLink = document.querySelector('a[href^="https://www.google.com/maps/search/?api=1&query="]');
     if (mapLink) {
       const query = mapLink.href.split("query=")[1];
       if (query) {
-        const [latStr, lonStr]	= query.split(",");
+        const [latStr, lonStr] = query.split(",");
         lat = parseFloat(latStr);
         lon = parseFloat(lonStr);
       }
     }
 
-    // **Ort auslesen**
+    // Read location name
     let locationName = null;
     const locationEl = document.querySelector('div.Heading--h3 span:not(.is-visuallyHidden)');
     if (locationEl) locationName = locationEl.textContent.trim();
 
-    // **Checklisten-ID auslesen (sprachenunabhängig über den h1-Heading)**
+    // Read checklist ID (language-independent via h1 heading)
     let checklistId = null;
     const h1El = document.querySelector('div.u-rowFold h1#content, h1.Heading');
     if (h1El) {
@@ -75,32 +73,34 @@ function extractEbirdData() {
       }
     }
 
+    const locale = resolveLanguage() === "de" ? "de-DE" : "en-US";
+
     return {
       start: startDate.toISOString(),
       end: endDate.toISOString(),
-      displayStart: startDate.toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" }),
-      displayEnd: endDate.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }),
+      displayStart: startDate.toLocaleString(locale, { dateStyle: "short", timeStyle: "short" }),
+      displayEnd: endDate.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" }),
       comment,
       coordinates: lat !== null && lon !== null ? { lat, lon } : null,
       location: locationName,
-      checklistId // <-- neuer Wert im Rückgabeobjekt
+      checklistId
     };
   } catch (err) {
     console.error("Error extracting eBird data:", err);
     return {
       start: new Date().toISOString(),
       end: new Date().toISOString(),
-      displayStart: "(kein Datum)",
-      displayEnd: "(kein Datum)",
+      displayStart: t("noDateFallback"),
+      displayEnd: t("noDateFallback"),
       comment: "",
       coordinates: null,
       location: null,
-      checklistId: null // <-- Fallback
+      checklistId: null
     };
   }
 }
 
-// ----------------- Species Extraktion -----------------
+// ----------------- Species Extraction -----------------
 let strassentaubeEnabled = false;
 chrome.storage.local.get(['enableStrassentaube'], data => {
   strassentaubeEnabled = !!data.enableStrassentaube;
@@ -164,7 +164,7 @@ async function extractSpecies() {
   }
 }
 
-// ----------------- Kommentar Helper -----------------
+// ----------------- Comment Helper -----------------
 async function shouldSetComment(comment) {
   const { includeComments, enableHighCountString, highCountString } = await new Promise(resolve =>
     chrome.storage.local.get(
@@ -176,7 +176,7 @@ async function shouldSetComment(comment) {
   if (!includeComments) return false;
   if (!comment || !comment.trim()) return false;
 
-  // nur prüfen, wenn HighCount aktiv ist und ein nicht-leerer String gesetzt ist
+  // Only check when HighCount is enabled and a non-empty string is set
   if (enableHighCountString && highCountString?.trim()) {
     const cleanComment = comment.trim().toLowerCase();
     const cleanHighString = highCountString.trim().toLowerCase();
@@ -185,7 +185,6 @@ async function shouldSetComment(comment) {
 
   return true;
 }
-
 
 function extractCoordinates() {
   try {

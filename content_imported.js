@@ -1,5 +1,30 @@
 (function() {
     let ebirdLabelsEnabled = true;
+    let currentUiLang = "de";
+
+    function resolveBadgeLanguage(rawLang) {
+        // Normalize language code ("de", "en", or "fr"), defaulting to "de"
+        if (!rawLang) return null;
+        const normalized = String(rawLang).toLowerCase().split("-")[0];
+        if (normalized === "de" || normalized === "en" || normalized === "fr") {
+            return normalized;
+        }
+        return null;
+    }
+
+    function getBadgeText(key) {
+        // Look up localized label text in TRANSLATIONS with fallback to German
+        const dict = (typeof TRANSLATIONS !== "undefined" && TRANSLATIONS[currentUiLang])
+            ? TRANSLATIONS[currentUiLang]
+            : null;
+        const fallback = (typeof TRANSLATIONS !== "undefined" && TRANSLATIONS.de)
+            ? TRANSLATIONS.de
+            : null;
+
+        if (dict && typeof dict[key] === "string") return dict[key];
+        if (fallback && typeof fallback[key] === "string") return fallback[key];
+        return key;
+    }
 
     function removeBadge() {
         const existingBadge = document.querySelector('#ebird2ornitho-badge');
@@ -65,8 +90,9 @@
     function createRemoveButton(onClick) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.setAttribute('aria-label', 'Label entfernen');
-        button.title = 'Label entfernen';
+        const removeLabel = getBadgeText('removeLabelTitle');
+        button.setAttribute('aria-label', removeLabel);
+        button.title = removeLabel;
         button.style.cssText = `
             background: transparent !important;
             border: none !important;
@@ -121,7 +147,7 @@
 
         const existingBadge = h1Element.querySelector('#ebird2ornitho-badge');
         if (existingBadge) {
-            if (existingBadge.dataset.state === targetState) {
+            if (existingBadge.dataset.state === targetState && existingBadge.dataset.lang === currentUiLang) {
                 return true;
             }
             existingBadge.remove();
@@ -158,6 +184,7 @@
         const badge = document.createElement('span');
         badge.id = 'ebird2ornitho-badge';
         badge.dataset.state = targetState;
+        badge.dataset.lang = currentUiLang;
         badge.style.cssText = `
             margin-left: 0.55rem !important;
             display: inline-flex !important;
@@ -176,7 +203,7 @@
             `;
 
             const labelText = document.createElement('span');
-            labelText.textContent = 'VON EBIRD2ORNITHO ÜBERTRAGEN';
+            labelText.textContent = getBadgeText('savedBadgeText');
             labelText.style.cssText = labelStyle;
 
             const removeButton = createRemoveButton(() => {
@@ -189,8 +216,9 @@
         } else {
             const confirmButton = document.createElement('button');
             confirmButton.type = 'button';
-            confirmButton.setAttribute('aria-label', 'Als übertragen markieren');
-            confirmButton.title = 'Als übertragen markieren';
+            const markTitle = getBadgeText('markTransferredTitle');
+            confirmButton.setAttribute('aria-label', markTitle);
+            confirmButton.title = markTitle;
             confirmButton.style.cssText = `
                 ${sharedPillStyle}
                 color: #5f6368 !important;
@@ -213,7 +241,7 @@
             });
 
             const labelText = document.createElement('span');
-            labelText.textContent = 'EBIRD2ORNITHO';
+            labelText.textContent = getBadgeText('unsavedBadgeText');
             labelText.style.cssText = labelStyle;
 
             // Render label text without checkmark icon
@@ -225,11 +253,12 @@
         return true;
     }
 
-    // Background synchronization for local cache and label toggle setting
-    chrome.storage.local.get(['savedChecklists', 'enableEbirdLabels'], (data) => {
+    // Background synchronization for local cache, label toggle setting, and UI language
+    chrome.storage.local.get(['savedChecklists', 'enableEbirdLabels', 'uiLanguage'], (data) => {
         const savedList = Array.isArray(data.savedChecklists) ? data.savedChecklists : [];
         localStorage.setItem('ebird2ornitho_saved_cache', JSON.stringify(savedList));
         ebirdLabelsEnabled = data.enableEbirdLabels !== undefined ? data.enableEbirdLabels : true;
+        currentUiLang = resolveBadgeLanguage(data.uiLanguage) || "de";
         tryInsert();
     });
 
@@ -244,6 +273,11 @@
             if (changes.savedChecklists) {
                 const newList = Array.isArray(changes.savedChecklists.newValue) ? changes.savedChecklists.newValue : [];
                 localStorage.setItem('ebird2ornitho_saved_cache', JSON.stringify(newList));
+                removeBadge();
+                tryInsert();
+            }
+            if (changes.uiLanguage) {
+                currentUiLang = resolveBadgeLanguage(changes.uiLanguage.newValue) || "de";
                 removeBadge();
                 tryInsert();
             }

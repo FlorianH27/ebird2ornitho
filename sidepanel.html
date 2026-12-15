@@ -219,6 +219,54 @@ padding-bottom: calc(2px * var(--zoom-factor));
 margin-top: 0;
 }
 
+.settings-lang-header-row {
+display: flex;
+align-items: center;
+justify-content: space-between;
+gap: calc(8px * var(--zoom-factor));
+margin: 0 0 calc(8px * var(--zoom-factor)) calc(4px * var(--zoom-factor));
+border-bottom: 1px solid #eee;
+padding-bottom: calc(4px * var(--zoom-factor));
+}
+
+.settings-lang-header-row .settings-section-title {
+margin: 0;
+border-bottom: none;
+padding-bottom: 0;
+}
+
+.lang-toggle-group {
+display: inline-flex;
+align-items: center;
+gap: calc(4px * var(--zoom-factor));
+flex-shrink: 0;
+}
+
+.lang-switch-btn {
+width: auto;
+padding: calc(3px * var(--zoom-factor)) calc(8px * var(--zoom-factor));
+font-size: calc(11px * var(--zoom-factor));
+font-weight: 700;
+line-height: 1.2;
+border-radius: calc(4px * var(--zoom-factor));
+border: 1px solid #cbd5e1;
+background-color: #f8f9fa;
+color: #334155;
+cursor: pointer;
+transition: 0.15s;
+}
+
+.lang-switch-btn:hover {
+background-color: #e2e8f0;
+color: #111;
+}
+
+.lang-switch-btn.active {
+background-color: #1c7ed6;
+border-color: #1c7ed6;
+color: #ffffff;
+}
+
 .settings-item-wrapper {
   display: flex;
   flex-direction: column;
@@ -579,7 +627,7 @@ text-decoration: underline;
   position: absolute;
   bottom: calc(100% + calc(6px * var(--zoom-factor)));
   right: 0;
-  transform: translateX(25%);
+  transform: translateX(0%);
   background: #1c7ed6;
   color: #fff;
   font-size: calc(10px * var(--zoom-factor));
@@ -685,6 +733,74 @@ height: calc(12px * var(--zoom-factor));
 .external-link-icon:hover {
 color: #1c7ed6;
 }
+
+/* Header Sprachumschaltung unter dem Titel */
+.header-lang-row {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(4px * var(--zoom-factor));
+  margin-top: calc(6px * var(--zoom-factor));
+}
+
+.header-lang-row .lang-switch-btn {
+  padding: calc(2px * var(--zoom-factor)) calc(7px * var(--zoom-factor));
+  font-size: calc(10px * var(--zoom-factor));
+}
+
+/* Akkordeon-Menüpunkte in den Einstellungen */
+.accordion-section {
+  border-bottom: 1px solid #eee;
+  padding-bottom: calc(4px * var(--zoom-factor));
+  margin-bottom: calc(6px * var(--zoom-factor));
+}
+
+.accordion-section:last-child {
+  border-bottom: none;
+  margin-bottom: 0;
+  padding-bottom: 0;
+}
+
+.accordion-header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: transparent;
+  border: none;
+  padding: calc(6px * var(--zoom-factor)) calc(4px * var(--zoom-factor));
+  margin: 0;
+  font-size: calc(12.5px * var(--zoom-factor));
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #555;
+  text-align: left;
+  cursor: pointer;
+}
+
+.accordion-header:hover {
+  color: #111;
+  background: #f8f9fa;
+}
+
+.accordion-arrow {
+  font-size: calc(11px * var(--zoom-factor));
+  transition: transform 0.2s ease;
+  display: inline-block;
+}
+
+.accordion-section.open .accordion-arrow {
+  transform: rotate(90deg);
+}
+
+.accordion-panel {
+  display: none;
+  padding-top: calc(4px * var(--zoom-factor));
+}
+
+.accordion-section.open .accordion-panel {
+  display: block;
+}
+
 </style>
 </head>
 
@@ -696,28 +812,46 @@ color: #1c7ed6;
 <h1>
 <span style="color:#1c7ed6;">ebird</span><span style="color:#000;">2</span><span style="color:#ff7b00;">ornitho</span>
 </h1>
-<div id="status">
+<div id="status" data-i18n="statusReady">
 Bereit
 </div>
 </div>
 
 <div style="display:flex; align-items:center; gap:6px;">
-<img id="settingsIcon" src="settings.png" alt="Einstellungen" title="Einstellungen" style="width:18px; height:18px; cursor:pointer;">
+<img id="settingsIcon" src="settings.png" alt="Einstellungen" title="Einstellungen" data-i18n-title="settingsTitle" style="width:18px; height:18px; cursor:pointer;">
 </div>
 </div>
 
 <div id="settingsMenu">
-<div class="settings-section-title">Erweiterte Einstellungen</div>
+<div class="accordion-section" data-accordion="language">
+<button type="button" class="accordion-header" aria-expanded="false">
+<span data-i18n="settingsLanguageSection">Sprache</span>
+<span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-panel">
+<div class="lang-toggle-group" role="group" aria-label="Language switch" style="padding: 4px 8px;">
+<button type="button" id="langBtnDe" class="lang-switch-btn" data-lang="de">DE</button>
+<button type="button" id="langBtnEn" class="lang-switch-btn" data-lang="en">EN</button>
+<button type="button" id="langBtnFr" class="lang-switch-btn" data-lang="fr">FR</button>
+</div>
+</div>
+</div>
 
+<div class="accordion-section" data-accordion="advanced">
+<button type="button" class="accordion-header" aria-expanded="false">
+<span data-i18n="settingsAdvancedSection">Erweiterte Einstellungen</span>
+<span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-panel">
 <div class="settings-item-wrapper">
 <div class="settings-row-top">
 <label class="settings-item">
 <input type="checkbox" id="enableEbirdLabels">
-<span class="settings-title">Übertragene Checklisten markieren</span>
+<span class="settings-title" data-i18n="settingEbirdLabelsTitle">Übertragene Checklisten markieren</span>
 </label>
 <div class="help-circle-btn" data-target="descEbirdLabels">?</div>
 </div>
-<div id="descEbirdLabels" class="settings-desc-box">
+<div id="descEbirdLabels" class="settings-desc-box" data-i18n="settingEbirdLabelsDesc">
 Zeigt auf eBird ein Label an, ob die Checkliste bereits mit ebird2ornitho übertragen wurde.
 </div>
 </div>
@@ -726,11 +860,11 @@ Zeigt auf eBird ein Label an, ob die Checkliste bereits mit ebird2ornitho übert
 <div class="settings-row-top">
 <label class="settings-item">
 <input type="checkbox" id="enableStrassentaube">
-<span class="settings-title">Felsen- immer als Straßentaube erfassen</span>
+<span class="settings-title" data-i18n="settingStrassentaubeTitle">Felsen- immer als Straßentaube erfassen</span>
 </label>
 <div class="help-circle-btn" data-target="descStrassentaube">?</div>
 </div>
-<div id="descStrassentaube" class="settings-desc-box">
+<div id="descStrassentaube" class="settings-desc-box" data-i18n="settingStrassentaubeDesc">
 Dadurch wird Felsentaube (Straßentaube) auch bei deaktiviertem "Unterarten extrahieren" als Straßentaube erfasst.
 </div>
 </div>
@@ -739,13 +873,13 @@ Dadurch wird Felsentaube (Straßentaube) auch bei deaktiviertem "Unterarten extr
 <div class="settings-row-top">
 <label class="settings-item">
 <input type="checkbox" id="useAtlasCodesCT">
-<span class="settings-title">
+<span class="settings-title" data-i18n="settingAtlasCTTitle">
 Brutzeitcodes C und T übernehmen
 </span>
 </label>
 <div class="help-circle-btn" data-target="descAtlasCT">?</div>
 </div>
-<div id="descAtlasCT" class="settings-desc-box">
+<div id="descAtlasCT" class="settings-desc-box" data-i18n-html="settingAtlasCTDescHtml">
 Je nach Ornitho-Portal sollte diese Option nur aktiviert sein, wenn die <a href="https://support.ebird.org/de/support/solutions/articles/48000837520-brutzeit-und-verhaltenscodes-in-ebird#anchorDefinitions" target="_blank" title="Definitionen ansehen" class="external-link-icon" style="color: blue; text-decoration: underline;">Codes C und T</a> für das Verhalten von PAAREN verwendet werden.
 </div>
 </div>
@@ -754,32 +888,40 @@ Je nach Ornitho-Portal sollte diese Option nur aktiviert sein, wenn die <a href=
 <div class="settings-row-top">
 <label class="settings-item">
 <input type="checkbox" id="enableHighCountString">
-<input type="text" id="highCountString" class="settings-input" placeholder="Standard High-Count Text">
+<input type="text" id="highCountString" class="settings-input" placeholder="Standard High-Count Text" data-i18n-placeholder="highCountPlaceholder">
 </label>
 <div class="help-circle-btn" data-target="descHighCount">?</div>
 </div>
-<div id="descHighCount" class="settings-desc-box">
+<div id="descHighCount" class="settings-desc-box" data-i18n="settingHighCountDesc">
     Kommentare, die diesen Text enthalten, werden trotz aktiviertem "Kommentare extrahieren" NICHT erfasst.
     Durch Komma separiert können mehrere Texte verwendet werden. Ein Text in Anführungszeichen muss dem Kommentar exakt entsprechen. z.B. "Normal", Minimum
 </div>
 </div>
+</div>
+</div>
 
-<div class="settings-section-title">Location Library</div>
-
+<div class="accordion-section" data-accordion="library">
+<button type="button" class="accordion-header" aria-expanded="false">
+<span data-i18n="settingsLocationLibrarySection">Location Library</span>
+<span class="accordion-arrow">▸</span>
+</button>
+<div class="accordion-panel">
 <div style="padding: 0 8px; display: flex; flex-direction: column; gap: 4px;">
-<div class="settings-title" style="font-size: 12px; color: #444;">Bestehende Verknüpfungen:</div>
+<div class="settings-title" style="font-size: 12px; color: #444;" data-i18n="libExistingLinks">Bestehende Verknüpfungen:</div>
 <textarea id="libExportArea" class="library-box" readonly placeholder="{}"></textarea>
 
 <div class="library-btn-row">
-<button id="libCopyBtn" class="settings-btn btn-secondary" style="width: 100%;">Location Library kopieren</button>
+<button id="libCopyBtn" class="settings-btn btn-secondary" style="width: 100%;" data-i18n="libCopyBtn">Location Library kopieren</button>
 </div>
 
-<div class="settings-title" style="font-size: 12px; color: #444; margin-top: 4px;">Verknüpfungen importieren:</div>
-<textarea id="libImportArea" class="library-box" placeholder='{"eBird Ort": "Ornitho URL"}'></textarea>
+<div class="settings-title" style="font-size: 12px; color: #444; margin-top: 4px;" data-i18n="libImportLinks">Verknüpfungen importieren:</div>
+<textarea id="libImportArea" class="library-box" placeholder='{"eBird Ort": "Ornitho URL"}' data-i18n-placeholder="libImportPlaceholder"></textarea>
 
 <div class="library-btn-row">
-<button id="libAppendBtn" class="settings-btn btn-success">An Library anfügen</button>
-<button id="libReplaceBtn" class="settings-btn btn-success" style="background-color: #c92a2a;">Library Ersetzen</button>
+<button id="libAppendBtn" class="settings-btn btn-success" data-i18n="libAppendBtn">An Library anfügen</button>
+<button id="libReplaceBtn" class="settings-btn btn-success" style="background-color: #c92a2a;" data-i18n="libReplaceBtn">Library Ersetzen</button>
+</div>
+</div>
 </div>
 </div>
 </div>
@@ -790,68 +932,68 @@ Je nach Ornitho-Portal sollte diese Option nur aktiviert sein, wenn die <a href=
 <div class="data-item">
 <label>
 <input type="checkbox" id="includeSubspecies">
-Unterarten extrahieren
+<span data-i18n="optIncludeSubspecies">Unterarten extrahieren</span>
 </label>
 </div>
 
 <div class="data-item" id="languageRow">
-<span class="label">
+<span class="label" data-i18n="optSpeciesLanguageLabel">
 Sprache eBird-Artnamen:
 </span>
 
 <select id="languageSelect">
-<option value="de">Deutsch</option>
-<option value="en">Englisch</option>
-<option value="fr">Französisch</option>
+<option value="de" data-i18n="langGerman">Deutsch</option>
+<option value="en" data-i18n="langEnglish">Englisch</option>
+<option value="fr" data-i18n="langFrench">Französisch</option>
 </select>
 </div>
 
 <div class="data-item">
 <label>
 <input type="checkbox" id="includeComments">
-Kommentare extrahieren
+<span data-i18n="optIncludeComments">Kommentare extrahieren</span>
 </label>
 </div>
 
 <div class="data-item">
 <label>
 <input type="checkbox" id="enableBreedingCodes">
-Atlas-/Brutzeitcodes extrahieren
+<span data-i18n="optEnableBreedingCodes">Atlas-/Brutzeitcodes extrahieren</span>
 </label>
 </div>
 </div>
 
-<button id="extractBtn">
+<button id="extractBtn" data-i18n="btnExtractData">
 Daten von eBird erfassen
 </button>
 
 <div class="data-card">
 <div class="data-item">
-<span class="label">Ort:</span>
+<span class="label" data-i18n="lblLocation">Ort:</span>
 <span id="locationDisplay" class="value">—</span>
 </div>
 
 <div class="data-item">
-<span class="label">Datum & Zeit:</span>
+<span class="label" data-i18n="lblDateTime">Datum & Zeit:</span>
 <span id="dateTimeDisplay" class="value">—</span>
 </div>
 
 <div class="data-item" id="commentRow" style="display:none;">
-<span class="label">Checklisten-Kommentar:</span>
+<span class="label" data-i18n="lblChecklistComment">Checklisten-Kommentar:</span>
 </div>
 
-<div class="comment empty" id="commentText">
+<div class="comment empty" id="commentText" data-i18n="txtNoChecklistComment">
 (Kein Checklisten-Kommentar)
 </div>
 
 <div class="data-item">
-<span class="label">Anzahl Taxa gefunden:</span>
+<span class="label" data-i18n="lblTaxaCount">Anzahl Taxa gefunden:</span>
 <span id="speciesCombined" class="value"><span>—</span></span>
 </div>
 </div>
 
 <div id="insertButtonsRow">
-<button id="insertBtn">
+<button id="insertBtn" data-i18n="btnInsertMetadata">
 Metadaten einfügen
 </button>
 
@@ -859,6 +1001,7 @@ Metadaten einfügen
 
 <button id="openLocationBtn"
 title="Benutzerdefinierte Ornitho-Seite öffnen"
+data-i18n-title="btnOpenLocationTitle"
 style="display:none; align-items: center; justify-content: center;">
 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="color: white;">
 <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -867,11 +1010,11 @@ style="display:none; align-items: center; justify-content: center;">
 </button>
 </div>
 
-<button id="linkBtn">
+<button id="linkBtn" data-i18n="btnLinkLocation">
 Aktuellen Ort mit eBird Location verknüpfen
 </button>
 
-<button id="transferSpeciesBtn">
+<button id="transferSpeciesBtn" data-i18n="btnTransferSpecies">
 Arten in Ornitho einfügen
 </button>
 
@@ -879,17 +1022,17 @@ Arten in Ornitho einfügen
 <label class="switch">
 <input type="checkbox" id="toggleEmptySpecies">
 <span class="slider round"></span>
-<span class="switch-label">Leere Arten ausblenden</span>
+<span class="switch-label" data-i18n="switchHideEmptySpecies">Leere Arten ausblenden</span>
 </label>
 </div>
 
 <div class="data-card" id="failedSpeciesList" style="display:none;">
-<strong>Manuell einzufügende Arten:</strong>
+<strong data-i18n="failedSpeciesHeader">Manuell einzufügende Arten:</strong>
 <div id="failedSpeciesItems"></div>
 </div>
 
 <div class="data-card" id="failedAtlasList" style="display:none;">
-<strong>Manuell einzufügende Atlas-/Brutzeitcodes:</strong>
+<strong data-i18n="failedAtlasHeader">Manuell einzufügende Atlas-/Brutzeitcodes:</strong>
 <div id="failedAtlasItems"></div>
 </div>
 </main>
@@ -897,17 +1040,17 @@ Arten in Ornitho einfügen
 <div id="footer">
 <div id="footer-center">
 <span id="extensionVersionWrap">
-<a id="releaseLink" href="https://github.com/FlorianH27/ebird2ornitho/releases/latest" target="_blank" rel="noopener noreferrer" title="Änderungsprotokoll"><span id="extensionVersionPrefix" style="white-space: pre;">ebird2ornitho </span><span id="versionNumber"></span></a>
-<span id="newVersionBubble">Neue Version</span>
+<a id="releaseLink" href="https://github.com/FlorianH27/ebird2ornitho/releases/latest" target="_blank" rel="noopener noreferrer" title="Änderungsprotokoll" data-i18n-title="footerChangelogTitle"><span id="extensionVersionPrefix" style="white-space: pre;">ebird2ornitho </span><span id="versionNumber"></span></a>
+<span id="newVersionBubble" data-i18n="footerNewVersion">Neue Version</span>
 </span>
 <span>© Florian Hatt</span>
 </div>
 <div id="footer-right">
 <div id="footer-zoom">
-<button id="zoomOutBtn" class="zoom-footer-btn" title="Verkleinern">-</button>
-<button id="zoomInBtn" class="zoom-footer-btn" title="Vergrößern"><span class="plus-symbol">+</span></button>
+<button id="zoomOutBtn" class="zoom-footer-btn" title="Verkleinern" data-i18n-title="footerZoomOutTitle">-</button>
+<button id="zoomInBtn" class="zoom-footer-btn" title="Vergrößern" data-i18n-title="footerZoomInTitle"><span class="plus-symbol">+</span></button>
 </div>
-<a href="https://github.com/FlorianH27/ebird2ornitho/issues" target="_blank" title="Bug melden" id="bugReportFooter">
+<a href="https://github.com/FlorianH27/ebird2ornitho/issues" target="_blank" title="Bug melden" data-i18n-title="footerBugReportTitle" id="bugReportFooter">
 <svg viewBox="0 0 292 310" width="12" height="12">
 <path d="M146 22 A48 48 0 0 1 194 70 L194 90 L98 90 L98 70 A48 48 0 0 1 146 22 Z" fill="currentColor"/>
 <path d="M38,78 L34,86 L34,93 L37,99 L66,128 L66,152 L30,153 L21,159 L18,171 L21,179 L32,186 L65,185 L66,208 L69,223 L35,259 L34,268 L40,278 L47,281 L61,278 L89,250 L104,260 L113,263 L138,265 L138,144 L141,139 L146,137 L150,138 L154,143 L154,264 L172,265 L180,263 L204,250 L235,280 L246,281 L256,274 L258,270 L256,256 L223,223 L227,207 L227,186 L260,186 L270,181 L274,175 L274,164 L263,153 L226,152 L227,127 L255,100 L258,94 L258,84 L252,76 L245,73 L203,105 L89,105 L59,75 L48,73 Z" fill="currentColor"/>
@@ -916,6 +1059,7 @@ Arten in Ornitho einfügen
 </div>
 </div>
 
+<script src="translations.js"></script>
 <script src="breedingcode.js"></script>
 <script src="country_polygons.js"></script>
 <script src="code_to_id.js"></script>

@@ -77,19 +77,19 @@
   ],
 
   "action": {
-  "default_title": "eBird2ornitho",
-  "default_icon": {
+    "default_title": "eBird2ornitho",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+
+  "icons": {
     "16": "icon16.png",
     "48": "icon48.png",
     "128": "icon128.png"
-  }
-},
-
-  "icons": {
-  "16": "icon16.png",
-  "48": "icon48.png",
-  "128": "icon128.png"
-},
+  },
 
   "background": {
     "service_worker": "background.js"
@@ -100,10 +100,12 @@
   },
 
   "content_scripts": [
-    {"matches": ["https://ebird.org/checklist/*"],
-      "js": ["content_ebird.js"]
+    {
+      "matches": ["https://ebird.org/checklist/*"],
+      "js": ["translations.js", "content_ebird.js"]
     },
-    {"matches": [
+    {
+      "matches": [
         "https://www.ornitho.at/index.php?m_id=10*",
         "https://www.fauna.hr/index.php?m_id=10*",
 
@@ -168,9 +170,10 @@
         "https://www.ornitho.ch/index.php?m_id=10*",
         "https://www.faunegeneve.ch/index.php?m_id=10*"
       ],
-      "js": ["content_map.js"]
+      "js": ["translations.js", "content_map.js"]
     },
-    {"matches": [
+    {
+      "matches": [
         "https://www.ornitho.at/index.php?m_id=10*",
         "https://www.fauna.hr/index.php?m_id=10*",
 
@@ -238,7 +241,8 @@
       "js": ["content_zoom.js"],
       "world": "MAIN"
     },
-    {"matches": [
+    {
+      "matches": [
         "https://www.ornitho.at/index.php?m_id=1423*",
         "https://www.fauna.hr/index.php?m_id=1423*",
 
@@ -302,10 +306,11 @@
 
         "https://www.ornitho.ch/index.php?m_id=1423*",
         "https://www.faunegeneve.ch/index.php?m_id=1423*"
-  ],
-      "js": ["content_metadata.js"]
+      ],
+      "js": ["translations.js", "content_metadata.js"]
     },
-    {"matches": [
+    {
+      "matches": [
         "https://www.ornitho.at/index.php?m_id=1423*",
         "https://www.fauna.hr/index.php?m_id=1423*",
 
@@ -369,10 +374,11 @@
 
         "https://www.ornitho.ch/index.php?m_id=1423*",
         "https://www.faunegeneve.ch/index.php?m_id=1423*"
-  ],
-      "js": ["content_species.js"]
+      ],
+      "js": ["translations.js", "content_species.js"]
     },
-	{"matches": [
+    {
+      "matches": [
         "https://www.ornitho.at/index.php?m_id=1423*",
         "https://www.fauna.hr/index.php?m_id=1423*",
 
@@ -436,11 +442,12 @@
 
         "https://www.ornitho.ch/index.php?m_id=1423*",
         "https://www.faunegeneve.ch/index.php?m_id=1423*"
-  ],
-      "js": ["content_filter.js"]
+      ],
+      "js": ["translations.js", "content_filter.js"]
     },
-    {"matches": [
-    "https://www.ornitho.at/index.php?m_id=1423*",
+    {
+      "matches": [
+        "https://www.ornitho.at/index.php?m_id=1423*",
         "https://www.fauna.hr/index.php?m_id=1423*",
 
         "http://franche-comte.lpo.fr/index.php?m_id=1423*",
@@ -503,13 +510,13 @@
 
         "https://www.ornitho.ch/index.php?m_id=1423*",
         "https://www.faunegeneve.ch/index.php?m_id=1423*"
-  ],
-      "js": ["content_check.js"]
+      ],
+      "js": ["translations.js", "content_check.js"]
     },
-    {"matches": ["https://ebird.org/checklist/*"],
-      "js": ["content_imported.js"],
+    {
+      "matches": ["https://ebird.org/checklist/*"],
+      "js": ["translations.js", "content_imported.js"],
       "run_at": "document_start"
     }
   ]
 }
-

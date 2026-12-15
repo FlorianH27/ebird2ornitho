@@ -1,37 +1,36 @@
-// ----------------- Hilfsfunktion: Datum prüfen (älter als 2 Wochen?) -----------------
-function isOlderThanTwoWeeks() {
-    const hiddenDateInput = document.querySelector('input[type="hidden"][name*="[date_obs]"]');
-    if (!hiddenDateInput) return false;
+// ----------------- Helper: Check date (older than 2 weeks?) -----------------
+    function isOlderThanTwoWeeks() {
+        const hiddenDateInput = document.querySelector('input[type="hidden"][name*="[date_obs]"]');
+        if (!hiddenDateInput) return false;
 
-    const parts = hiddenDateInput.value.split(".");
-    if (parts.length !== 3) return false;
+        const parts = hiddenDateInput.value.split(".");
+        if (parts.length !== 3) return false;
 
-    const observationDate = new Date(parts[2], parts[1] - 1, parts[0]);
-    if (isNaN(observationDate.getTime())) return false;
+        const observationDate = new Date(parts[2], parts[1] - 1, parts[0]);
+        if (isNaN(observationDate.getTime())) return false;
 
-    const diffDays = (new Date() - observationDate) / (1000 * 60 * 60 * 24);
-    return diffDays > 14;
-}
+        const diffDays = (new Date() - observationDate) / (1000 * 60 * 60 * 24);
+        return diffDays > 14;
+    }
 
-// ----------------- Konfiguration -----------------
-const hardBlockDomains = [
-    "ornitho.it",
-    "ornitho.ch"
-];
+    // ----------------- Configuration -----------------
+    const hardBlockDomains = [
+        "ornitho.it",
+        "ornitho.ch"
+    ];
 
-const isHardBlockDomain = hardBlockDomains.some(domain => window.location.hostname.includes(domain));
+    const isHardBlockDomain = hardBlockDomains.some(domain => window.location.hostname.includes(domain));
 
-let lastMissingCount = 0;
-let hasWarned = false;
+    let lastMissingCount = 0;
+    let hasWarned = false;
 
-// ----------------- Prüfen auf fehlende Atlascodes -----------------
-function checkAtlasCodes() {
-    // Die Prüfung läuft nun immer durch, auch wenn es älter als 2 Wochen ist,
-    // damit die fehlenden Codes korrekt gezählt werden.
-    const missing = [];
+    // ----------------- Check for missing atlas codes -----------------
+    function checkAtlasCodes() {
+        // Always run the check, even if older than 2 weeks, so missing codes are counted accurately
+        const missing = [];
 
-    document.querySelectorAll("div.box_yellow").forEach(yellowBox => {
-        const parent = yellowBox.parentElement;
+        document.querySelectorAll("div.box_yellow").forEach(yellowBox => {
+            const parent = yellowBox.parentElement;
         if (!parent) return;
 
         const atlasTexts = [
@@ -70,7 +69,7 @@ function checkAtlasCodes() {
     return missing.length;
 }
 
-// ----------------- Warnung erstellen -----------------
+// ----------------- Create warning -----------------
 function showAtlasWarning(isSoftBlock) {
     let warning = document.getElementById("atlasWarning");
     if (!warning) {
@@ -85,9 +84,9 @@ function showAtlasWarning(isSoftBlock) {
     }
 
     if (isSoftBlock) {
-        warning.textContent = "Wurden alle erforderlichen Brutzeitcodes ausgefüllt? Nochmaliges Speichern ignoriert diese Warnung";
+        warning.textContent = t("softBlockWarning");
     } else {
-        warning.textContent = "Bitte alle erforderlichen Atlas-/Brutzeitcodes ausfüllen!";
+        warning.textContent = t("hardBlockWarning");
     }
 }
 
@@ -96,13 +95,13 @@ function hideAtlasWarning() {
     if (warning) warning.remove();
 }
 
-// ----------------- Hilfsfunktion: Checklisten-ID sicher aus dem Seitenkontext speichern -----------------
+// ----------------- Helper: Safely save checklist ID from page context -----------------
 function saveChecklistIdToStorage() {
     const form = document.querySelector('form');
     const checklistId = form?.dataset.ebirdChecklistId;
 
     if (!checklistId) {
-        console.log("[eBird2Ornitho] Keine verknüpfte Checklisten-ID im Formular gefunden. Keine Speicherung.");
+        console.log(t("missingChecklistIdLog"));
         return;
     }
 
@@ -111,13 +110,13 @@ function saveChecklistIdToStorage() {
         if (!savedList.includes(checklistId)) {
             savedList.push(checklistId);
             chrome.storage.local.set({ savedChecklists: savedList }, () => {
-                console.log("[eBird2Ornitho] Checklisten-ID erfolgreich und tab-sicher zur Speicherliste hinzugefügt:", checklistId);
+                console.log(t("checklistSavedLog"), checklistId);
             });
         }
     });
 }
 
-// ----------------- Listener auf Save Buttons -----------------
+// ----------------- Listener on save buttons -----------------
 function insertSaveButtonCheck() {
     const buttons = [document.getElementById("submit-full"), document.getElementById("submit-partial")];
 
@@ -131,7 +130,7 @@ function insertSaveButtonCheck() {
             const missingCount = checkAtlasCodes();
             const isOlder = isOlderThanTwoWeeks();
 
-            // Ein echter Hard-Block greift nur auf Hard-Block-Domains, wenn die Beobachtung NICHT älter als 2 Wochen ist
+            // A hard block only applies on hard-block domains when the observation is NOT older than 2 weeks
             const effectiveHardBlock = isHardBlockDomain && !isOlder;
 
             if (missingCount > 0) {
@@ -144,7 +143,7 @@ function insertSaveButtonCheck() {
                     hideAtlasWarning();
                     hasWarned = false;
 
-                    // ID speichern, da trotz Warnung fortgefahren wird
+                    // Save ID since proceeding despite warning
                     saveChecklistIdToStorage();
 
                     if (originalAttr) {
@@ -164,7 +163,7 @@ function insertSaveButtonCheck() {
                 hasWarned = false;
                 lastMissingCount = 0;
 
-                // ID speichern beim regulären Klick
+                // Save ID on regular click
                 saveChecklistIdToStorage();
 
                 if (originalAttr) {
@@ -175,7 +174,7 @@ function insertSaveButtonCheck() {
     });
 }
 
-// ----------------- MutationObserver für dynamisches Laden -----------------
+// ----------------- MutationObserver for dynamic loading -----------------
 const observer = new MutationObserver(() => {
     if (document.getElementById("submit-full")) {
         insertSaveButtonCheck();

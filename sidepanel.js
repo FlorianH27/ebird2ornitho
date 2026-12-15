@@ -4,6 +4,17 @@
 // ======================================================
 
 let strassentaubeEnabled = true;
+let lastExtractedData = null;
+let lastStatusKind = "ready";
+
+function tr(key, fallback, ...args) {
+  // Use centralized translation helper t() if available, otherwise fall back cleanly
+  if (typeof t === "function") {
+    const val = t(key, ...args);
+    if (val && val !== key) return val;
+  }
+  return typeof fallback === "function" ? fallback(...args) : fallback;
+}
 
 // ------------------------------------------------------
 // Kleine Hilfsfunktionen (Storage & UI)
@@ -29,6 +40,44 @@ async function clearEbirdSessionData() {
 function hideOpenLocationButton() {
   const button = document.getElementById("openLocationBtn");
   if (button) button.style.display = "none";
+}
+
+// ------------------------------------------------------
+// Sprachumschaltung im Settings-Menü (DE / EN)
+// ------------------------------------------------------
+function initMenuLanguageSwitch() {
+  const btnDe = document.getElementById("langBtnDe");
+  const btnEn = document.getElementById("langBtnEn");
+  if (!btnDe && !btnEn) return;
+
+  const applySelectedLanguage = async (lang) => {
+    if (typeof setUiLanguage === "function") {
+      await setUiLanguage(lang, true);
+    } else if (typeof applyHtmlTranslations === "function") {
+      applyHtmlTranslations(document, lang);
+    }
+    if (typeof syncLanguageButtons === "function") {
+      syncLanguageButtons(lang);
+    }
+    // Refresh dynamic UI labels that depend on active UI language
+    if (lastExtractedData) {
+      showData(lastExtractedData);
+    } else if (lastStatusKind === "ready") {
+      setStatus(tr("statusReady", "Bereit"));
+    }
+    updateLinkButton();
+    updateOpenLocationButton();
+  };
+
+  btnDe?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    applySelectedLanguage("de");
+  });
+
+  btnEn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    applySelectedLanguage("en");
+  });
 }
 
 // ------------------------------------------------------
@@ -70,7 +119,7 @@ async function initVersionBubble() {
   const manifest = chrome.runtime.getManifest();
 
   if (versionElement && manifest) {
-    // Render version number without trailing tab so spacing stays compact
+    // Render version number cleanly without wiping out #newVersionBubble
     versionElement.textContent = manifest.version;
   }
 
@@ -87,6 +136,16 @@ async function initVersionBubble() {
 
   if (installedVersion !== currentVersion) {
     bubbleElement.style.display = "block";
+    if (versionElement) {
+      const wrapRect = bubbleElement.parentElement?.getBoundingClientRect();
+      const verRect = versionElement.getBoundingClientRect();
+      if (wrapRect && verRect) {
+        const verCenterFromWrapRight = wrapRect.right - (verRect.left + verRect.width / 2);
+        bubbleElement.style.right = `${Math.round(verCenterFromWrapRight)}px`;
+        bubbleElement.style.left = "auto";
+        bubbleElement.style.transform = "translateX(50%)";
+      }
+    }
     await setStorage({ installedVersion: currentVersion });
 
     // Hide bubble on the first click anywhere in the sidepanel
@@ -272,12 +331,13 @@ async function refreshLibraryDisplay() {
   });
 }
 
-function showBtnFeedback(btn, feedbackText = "Erledigt!") {
+function showBtnFeedback(btn, feedbackText) {
+  const resolvedText = feedbackText || tr("feedbackDone", "Erledigt!");
   const originalText = btn.textContent;
   const originalBg = btn.style.backgroundColor;
   const originalColor = btn.style.color;
 
-  btn.textContent = feedbackText;
+  btn.textContent = resolvedText;
   btn.style.backgroundColor = "#2b8a3e";
   btn.style.color = "white";
 
@@ -292,10 +352,11 @@ libCopyBtn?.addEventListener("click", async () => {
   if (!libExportArea || !libExportArea.value) return;
   try {
     await navigator.clipboard.writeText(libExportArea.value);
-    showBtnFeedback(libCopyBtn, "✓ Kopiert!");
+    showBtnFeedback(libCopyBtn, tr("feedbackCopied", "✓ Kopiert!"));
   } catch (err) {
     console.error("Fehler beim Kopieren:", err);
-    setStatus("Kopieren fehlgeschlagen");
+    lastStatusKind = "other";
+    setStatus(tr("statusCopyFailed", "Kopieren fehlgeschlagen"));
   }
 });
 
@@ -311,12 +372,12 @@ libAppendBtn?.addEventListener("click", () => {
       chrome.storage.local.set({ locationLinks: mergedLinks }, () => {
         libImportArea.value = "";
         refreshLibraryDisplay();
-        showBtnFeedback(libAppendBtn, "Angefügt!");
+        showBtnFeedback(libAppendBtn, tr("feedbackAppended", "Angefügt!"));
         if (typeof updateLinkButton === "function") updateLinkButton();
       });
     });
   } catch (e) {
-    alert("Fehler beim Importieren: Bitte JSON-Format prüfen.");
+    alert(tr("alertInvalidJsonImport", "Fehler beim Importieren: Bitte JSON-Format prüfen."));
   }
 });
 
@@ -325,18 +386,18 @@ libReplaceBtn?.addEventListener("click", () => {
   const inputStr = libImportArea.value.trim();
   if (!inputStr) return;
 
-  if (!confirm("Wirklich alle Verknüpfungen in der Location Library überschreiben?")) return;
+  if (!confirm(tr("confirmReplaceLibrary", "Wirklich alle Verknüpfungen in der Location Library überschreiben?"))) return;
 
   try {
     const newData = JSON.parse(inputStr);
     chrome.storage.local.set({ locationLinks: newData }, () => {
       libImportArea.value = "";
       refreshLibraryDisplay();
-      showBtnFeedback(libReplaceBtn, "Ersetzt!");
+      showBtnFeedback(libReplaceBtn, tr("feedbackReplaced", "Ersetzt!"));
       if (typeof updateLinkButton === "function") updateLinkButton();
     });
   } catch (e) {
-    alert("Fehler beim Importieren: Bitte JSON-Format prüfen.");
+    alert(tr("alertInvalidJsonImport", "Fehler beim Importieren: Bitte JSON-Format prüfen."));
   }
 });
 
@@ -346,6 +407,7 @@ libReplaceBtn?.addEventListener("click", () => {
 
 function showData(data) {
   if (!data) return;
+  lastExtractedData = data;
   const start = new Date(data.start);
   const end = new Date(data.end);
 
@@ -356,7 +418,9 @@ function showData(data) {
 
   const dateTimeEl = document.getElementById("dateTimeDisplay");
   if (dateTimeEl) {
-    const formattedDate = start.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    const activeLang = typeof resolveLanguage === "function" ? resolveLanguage() : "de";
+    const locale = activeLang === "en" ? "en-GB" : "de-DE";
+    const formattedDate = start.toLocaleDateString(locale, { day: "2-digit", month: "2-digit", year: "numeric" });
     const formatTime = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
     const formattedTime = `${formatTime(start)} - ${formatTime(end)}`;
 
@@ -386,14 +450,18 @@ function showData(data) {
     speciesEl.innerHTML = `<span class="${recognized === speciesList.length && speciesList.length > 0 ? "green" : "red"}">${recognized}</span>`;
   }
 
+  lastStatusKind = "other";
   if (recognized === 0 && speciesList.length > 0) {
-      setStatus('Keine Art gefunden <span id="statusHelp" style="cursor:pointer; font-weight:bold; margin-left:4px;" title="Hinweis anzeigen">[?]</span>');
-      document.getElementById("statusHelp")?.addEventListener("click", () => {
-        alert('Keine Art gefunden: Häufige Ursache ist eine falsche Sprachauswahl bei "Unterarten extrahieren". Prüfe die Einstellung oder deaktiviere die ganze Unterarten-Option.');
-      });
-    } else {
-      setStatus("Daten erfolgreich extrahiert");
-    }
+    const noSpeciesMsg = tr("statusNoSpeciesFound", "Keine Art gefunden");
+    const helpTitle = tr("statusHelpTitle", "Hinweis anzeigen");
+    const helpAlert = tr("alertNoSpeciesFoundHelp", 'Keine Art gefunden: Häufige Ursache ist eine falsche Sprachauswahl bei "Unterarten extrahieren". Prüfe die Einstellung oder deaktiviere die ganze Unterarten-Option.');
+    setStatus(`${noSpeciesMsg} <span id="statusHelp" style="cursor:pointer; font-weight:bold; margin-left:4px;" title="${helpTitle}">[?]</span>`);
+    document.getElementById("statusHelp")?.addEventListener("click", () => {
+      alert(helpAlert);
+    });
+  } else {
+    setStatus(tr("statusDataExtracted", "Daten erfolgreich extrahiert"));
+  }
 
   const debug = document.getElementById("speciesDebug");
   if (debug) debug.textContent = JSON.stringify(speciesList, null, 2);
@@ -427,20 +495,21 @@ function getEbirdLanguage() {
 }
 
 async function extractEbirdData() {
-  setStatus("eBird wird ausgelesen...");
+  lastStatusKind = "other";
+  setStatus(tr("statusReadingEbird", "eBird wird ausgelesen..."));
   ["failedSpeciesList", "failedAtlasList"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.style.display = "none"}
+    if (el) { el.style.display = "none"; }
   });
 
   ["failedSpeciesItems", "failedAtlasItems"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) {el.innerHTML = ""}
+    if (el) { el.innerHTML = ""; }
   });
 
   try {
     let [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab) { setStatus("Kein aktiver Tab"); return; }
+    if (!tab) { setStatus(tr("statusNoActiveTab", "Kein aktiver Tab")); return; }
 
     let data;
     try {
@@ -462,7 +531,7 @@ async function extractEbirdData() {
       data = await chrome.tabs.sendMessage(tab.id, { action: "extractEbird" });
     }
 
-    if (!data) { setStatus("Keine Daten gefunden"); return; }
+    if (!data) { setStatus(tr("statusNoDataFound", "Keine Daten gefunden")); return; }
 
     const speciesList = await chrome.tabs.sendMessage(tab.id, { action: "extractSpecies" }) || [];
     const lang = await getEbirdLanguage();
@@ -483,9 +552,9 @@ async function extractEbirdData() {
     showData(data);
     await setStorage({ ebirdData: data, speciesData: speciesWithCodes });
     updateOpenLocationButton();
-  } catch(error) {
+  } catch (error) {
     console.error("eBird Extraktion Fehler:", error);
-    setStatus("Fehler beim Auslesen");
+    setStatus(tr("statusReadError", "Fehler beim Auslesen"));
   }
 }
 
@@ -521,15 +590,21 @@ function loadCountryData() {
 // ======================================================
 
 async function insertMetadata() {
-  setStatus("Metadaten werden eingefügt...");
+  lastStatusKind = "other";
+  setStatus(tr("statusInsertingMetadata", "Metadaten werden eingefügt..."));
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const result = await chrome.tabs.sendMessage(tab.id, { action: "fillFromStorage" });
-    setStatus(result?.success ? "Metadaten erfolgreich eingefügt" : "Metadaten einfügen fehlgeschlagen");
-  } catch(error) {
+    setStatus(
+      result?.success
+        ? tr("statusMetadataInserted", "Metadaten erfolgreich eingefügt")
+        : tr("statusMetadataInsertFailed", "Metadaten einfügen fehlgeschlagen")
+    );
+  } catch (error) {
     const statusEl = document.getElementById("status");
-    if (statusEl?.textContent !== "Arten werden eingefügt...") {
-      setStatus("Fehler beim Einfügen der Metadaten");
+    const transferringText = tr("statusTransferringSpecies", "Arten werden eingefügt...");
+    if (statusEl?.textContent !== transferringText && statusEl?.textContent !== "Arten werden eingefügt...") {
+      setStatus(tr("statusMetadataInsertError", "Fehler beim Einfügen der Metadaten"));
     }
   }
 }
@@ -537,54 +612,63 @@ async function insertMetadata() {
 async function transferSpecies() {
   const filterCheckbox = document.getElementById("toggleEmptySpecies");
   if (filterCheckbox && filterCheckbox.checked) {
-    filterCheckbox.checked = false
+    filterCheckbox.checked = false;
     filterCheckbox.dispatchEvent(new Event("change"));
   }
 
-  filterCheckbox.disabled = true;
+  if (filterCheckbox) filterCheckbox.disabled = true;
   const switchLabel = document.querySelector('.switch-label');
   if (switchLabel) {
     switchLabel.style.color = '#888888';
   }
 
-  setStatus("Arten werden eingefügt...");
+  lastStatusKind = "other";
+  setStatus(tr("statusTransferringSpecies", "Arten werden eingefügt..."));
   const { speciesData = [] } = await getStorage({ speciesData: [] });
 
   ["failedSpeciesList", "failedAtlasList"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) { el.style.display = "none"}
+    if (el) { el.style.display = "none"; }
   });
 
   ["failedSpeciesItems", "failedAtlasItems"].forEach(id => {
     const el = document.getElementById(id);
-    if (el) {el.innerHTML = ""}
+    if (el) { el.innerHTML = ""; }
   });
 
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     const result = await chrome.tabs.sendMessage(tab.id, { action: "transferSpeciesToOrnitho", speciesData });
-    if (!result) { setStatus("Keine Antwort von Ornitho"); return; }
+    if (!result) { setStatus(tr("statusNoOrnithoResponse", "Keine Antwort von Ornitho")); return; }
 
     const failedCount = result.failed?.length || 0;
-    setStatus(`${speciesData.length - failedCount} von ${speciesData.length} Arten erfolgreich eingefügt`);
+    const transferredCount = speciesData.length - failedCount;
+    setStatus(
+      tr(
+        "statusSpeciesTransferredSummary",
+        (done, total) => `${done} von ${total} Arten erfolgreich eingefügt`,
+        transferredCount,
+        speciesData.length
+      )
+    );
 
     if (failedCount > 0 && document.getElementById("failedSpeciesItems")) {
       document.getElementById("failedSpeciesItems").innerHTML = result.failed.map(s => `${s.name} (${s.count})`).join("<br>");
       document.getElementById("failedSpeciesList").style.display = "flex";
     }
     if (result.atlasFailed?.length && document.getElementById("failedAtlasItems")) {
-      document.getElementById("failedAtlasItems").innerHTML = result.atlasFailed.map(item => item.name && item.code ? `${item.name} (${item.code})` : item.message || "Fehler").join("<br>");
+      const fallbackErr = tr("fallbackErrorMessage", "Fehler");
+      document.getElementById("failedAtlasItems").innerHTML = result.atlasFailed.map(item => item.name && item.code ? `${item.name} (${item.code})` : item.message || fallbackErr).join("<br>");
       document.getElementById("failedAtlasList").style.display = "flex";
     }
-  } catch(error) {
-    setStatus("Arten einfügen fehlgeschlagen");
+  } catch (error) {
+    setStatus(tr("statusTransferSpeciesFailed", "Arten einfügen fehlgeschlagen"));
   }
 
-  filterCheckbox.disabled = false;
+  if (filterCheckbox) filterCheckbox.disabled = false;
   if (switchLabel) {
     switchLabel.style.color = '#111111';
   }
-
 }
 
 async function updateLinkButton(forcedUrl = null) {
@@ -594,14 +678,14 @@ async function updateLinkButton(forcedUrl = null) {
   try {
     let url = forcedUrl || (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0]?.url;
 
-    if (url.includes("index.php?m_id=1423&wizard_target=daily")) {
+    if (url && url.includes("index.php?m_id=1423&wizard_target=daily")) {
       button.style.display = "block";
       const { ebirdData, locationLinks = {} } = await getStorage(["ebirdData", "locationLinks"]);
       if (ebirdData?.location && locationLinks[ebirdData.location] === url) {
-        button.textContent = "Verknüpfung mit eBird Location aufheben";
+        button.textContent = tr("btnUnlinkLocation", "Verknüpfung mit eBird Location aufheben");
         button.dataset.mode = "unlink";
       } else {
-        button.textContent = "Ornitho Location mit eBird verknüpfen";
+        button.textContent = tr("btnLinkOrnithoLocation", "Ornitho Location mit eBird verknüpfen");
         button.dataset.mode = "link";
       }
     } else {
@@ -655,24 +739,28 @@ async function linkLocation() {
     const button = document.getElementById("linkBtn");
     const { ebirdData } = await getStorage("ebirdData");
 
-    if (!ebirdData?.location) { alert("Keine eBird-Location vorhanden. Bitte zuerst eBird-Daten auslesen."); return; }
+    if (!ebirdData?.location) {
+      alert(tr("alertMissingEbirdLocation", "Keine eBird-Location vorhanden. Bitte zuerst eBird-Daten auslesen."));
+      return;
+    }
 
     const location = ebirdData.location;
     const { locationLinks = {} } = await getStorage("locationLinks");
 
+    lastStatusKind = "other";
     if (button && button.dataset.mode === "unlink") {
       delete locationLinks[location];
       await setStorage({ locationLinks });
-      setStatus(`Verknüpfung gelöscht: ${location}`);
+      setStatus(tr("statusLinkDeleted", (loc) => `Verknüpfung gelöscht: ${loc}`, location));
     } else {
       locationLinks[location] = tab?.url;
       await setStorage({ locationLinks });
-      setStatus(`Verknüpfung erstellt: ${location}`);
+      setStatus(tr("statusLinkCreated", (loc) => `Verknüpfung erstellt: ${loc}`, location));
     }
 
     await updateLinkButton(tab?.url);
     updateOpenLocationButton();
-  } catch(error) {
+  } catch (error) {
     console.error(error);
   }
 }
@@ -711,7 +799,7 @@ async function updateOpenLocationButton() {
           console.warn(`Ungültige URL für ${code}:`, countryInfo.url);
         }
 
-        btn.title = `Karte in ${domain} öffnen`;
+        btn.title = tr("btnOpenMapTitle", (dom) => `Karte in ${dom} öffnen`, domain);
         btn.textContent = code;
 
         btn.addEventListener("click", () => {
@@ -730,18 +818,23 @@ async function openLocation() {
   const url = locationLinks[ebirdData?.location];
   if (!url) return;
 
-  setStatus("Ornitho laden...");
+  lastStatusKind = "other";
+  setStatus(tr("statusLoadingOrnitho", "Ornitho laden..."));
   chrome.tabs.create({ url }, (tab) => {
     chrome.tabs.onUpdated.addListener(function listenForLoad(tabId, changeInfo) {
       if (tabId === tab.id && changeInfo.status === "complete") {
         chrome.tabs.onUpdated.removeListener(listenForLoad);
-        setStatus("Tab geladen. Füge Metadaten automatisch ein...");
+        setStatus(tr("statusTabLoadedInsertingMetadata", "Tab geladen. Füge Metadaten automatisch ein..."));
         setTimeout(async () => {
           try {
             const result = await chrome.tabs.sendMessage(tab.id, { action: "fillFromStorage" });
-            setStatus(result?.success ? "Erfolgreich geöffnet und Metadaten eingefügt" : "Automatisch einfügen fehlgeschlagen.");
+            setStatus(
+              result?.success
+                ? tr("statusOpenedAndInserted", "Erfolgreich geöffnet und Metadaten eingefügt")
+                : tr("statusAutoInsertFailed", "Automatisch einfügen fehlgeschlagen.")
+            );
           } catch (error) {
-            setStatus("Fehler beim automatischen Einfügen");
+            setStatus(tr("statusAutoInsertError", "Fehler beim automatischen Einfügen"));
           }
         }, 200);
       }
@@ -768,7 +861,7 @@ function getAtlasMap(country) {
       if (ebirdCode && atlasCode && atlasCode !== "-") map[ebirdCode] = atlasCode;
     });
     return map;
-  } catch(error) {
+  } catch (error) {
     return {};
   }
 }
@@ -814,16 +907,21 @@ function initActionButtons() {
 async function init() {
   console.log("[eBird2Ornitho] Sidepanel geladen: init() startet.");
 
+  if (typeof loadSavedUiLanguage === "function") {
+    await loadSavedUiLanguage();
+  }
+
   const manifest = chrome.runtime.getManifest();
   const versionElement = document.getElementById('extensionVersion');
   if (versionElement && manifest) {
-    versionElement.textContent = `ebird2ornitho ${manifest.version}	`;
+    versionElement.textContent = `ebird2ornitho ${manifest.version}\t`;
     versionElement.style.whiteSpace = "pre";
   }
 
   hideOpenLocationButton();
   await clearEbirdSessionData();
 
+  initMenuLanguageSwitch();
   initSettingsMenu();
   await initStrassentaubeSetting();
   await inituseAtlasCodesCTSetting();
@@ -842,11 +940,11 @@ async function init() {
   document.getElementById("transferSpeciesBtn")?.addEventListener("click", () => { if (card) card.style.display = "flex"; });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "getAtlasMap" && message.country) {
-    const result = getAtlasMap(message.country);
-    sendResponse(result);
-  }
-});
+    if (message.action === "getAtlasMap" && message.country) {
+      const result = getAtlasMap(message.country);
+      sendResponse(result);
+    }
+  });
 
   updateLinkButton();
   updateTransferButton();
@@ -942,3 +1040,175 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 });
+
+
+
+
+function translateAllSidepanelElements(lang) {
+  // Directly translate every element carrying data-i18n* attributes in the sidepanel document
+  // Normalize target UI language ("de", "en", or "fr"), defaulting to "de"
+  const normalized = (lang === "en" || lang === "fr") ? lang : "de";
+  const dict = (typeof TRANSLATIONS !== "undefined" && TRANSLATIONS[normalized]) ? TRANSLATIONS[normalized] : null;
+  const fallback = (typeof TRANSLATIONS !== "undefined" && TRANSLATIONS.de) ? TRANSLATIONS.de : null;
+
+  const getStr = (key) => {
+    if (!key) return null;
+    if (dict && typeof dict[key] === "string") return dict[key];
+    if (fallback && typeof fallback[key] === "string") return fallback[key];
+    return null;
+  };
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const str = getStr(el.getAttribute("data-i18n"));
+    if (str !== null) el.textContent = str;
+  });
+
+  document.querySelectorAll("[data-i18n-html]").forEach((el) => {
+    const str = getStr(el.getAttribute("data-i18n-html"));
+    if (str !== null) el.innerHTML = str;
+  });
+
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((el) => {
+    const str = getStr(el.getAttribute("data-i18n-placeholder"));
+    if (str !== null) el.setAttribute("placeholder", str);
+  });
+
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => {
+    const str = getStr(el.getAttribute("data-i18n-title"));
+    if (str !== null) {
+      el.setAttribute("title", str);
+      if (el.hasAttribute("alt")) el.setAttribute("alt", str);
+    }
+  });
+}
+
+function triggerUiLanguageSwitch(lang) {
+  // Switch UI language ("de" or "en"), persist preference, and translate all DOM elements
+  // Normalize target UI language ("de", "en", or "fr"), defaulting to "de"
+  const normalized = (lang === "en" || lang === "fr") ? lang : "de";
+  if (typeof currentUiLanguage !== "undefined") {
+    currentUiLanguage = normalized;
+  }
+
+  try {
+    localStorage.setItem("uiLanguage", normalized);
+  } catch (_) {}
+
+  try {
+    if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set({ uiLanguage: normalized });
+    }
+  } catch (_) {}
+
+  if (typeof applyHtmlTranslations === "function") {
+    applyHtmlTranslations(document, normalized);
+  }
+  translateAllSidepanelElements(normalized);
+
+  if (document.documentElement) {
+    document.documentElement.lang = normalized;
+  }
+
+  syncAllLangButtons(normalized);
+
+  if (typeof lastExtractedData !== "undefined" && lastExtractedData) {
+    showData(lastExtractedData);
+  } else if (typeof lastStatusKind !== "undefined" && lastStatusKind === "ready") {
+    const readyText = (typeof TRANSLATIONS !== "undefined" && TRANSLATIONS[normalized]?.statusReady)
+      ? TRANSLATIONS[normalized].statusReady
+      : (normalized === "en" ? "Ready" : (normalized === "fr" ? "Prêt" : "Bereit"));
+    setStatus(readyText);
+  }
+  if (typeof updateLinkButton === "function") updateLinkButton();
+  if (typeof updateOpenLocationButton === "function") updateOpenLocationButton();
+}
+
+
+function initAccordionSections() {
+  // Toggle accordion sections inside the settings menu
+  const sections = document.querySelectorAll("#settingsMenu .accordion-section");
+  sections.forEach((section) => {
+    const header = section.querySelector(".accordion-header");
+    if (!header || header.dataset.accordionBound) return;
+    header.dataset.accordionBound = "1";
+
+    header.addEventListener("click", (event) => {
+      event.stopPropagation();
+      const willOpen = !section.classList.contains("open");
+      section.classList.toggle("open", willOpen);
+      header.setAttribute("aria-expanded", String(willOpen));
+      if (willOpen && section.dataset.accordion === "library" && typeof refreshLibraryDisplay === "function") {
+        refreshLibraryDisplay();
+      }
+    });
+  });
+}
+
+function syncAllLangButtons(normalizedLang) {
+  // Sync active state across both header and accordion language buttons
+  document.querySelectorAll("[data-lang], [data-lang-menu]").forEach((btn) => {
+    const btnLang = btn.getAttribute("data-lang") || btn.getAttribute("data-lang-menu");
+    const isActive = btnLang === normalizedLang;
+    btn.classList.toggle("active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
+}
+
+function bindLanguageSwitcherButtonsNow() {
+  // Bind DE/EN/FR buttons immediately and apply default German ("de") when no language is stored
+  const btnDe = document.getElementById("langBtnDe");
+  const btnEn = document.getElementById("langBtnEn");
+  const btnFr = document.getElementById("langBtnFr");
+
+  if (btnDe && !btnDe.dataset.langBound) {
+    btnDe.dataset.langBound = "1";
+    btnDe.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerUiLanguageSwitch("de");
+    });
+  }
+  if (btnEn && !btnEn.dataset.langBound) {
+    btnEn.dataset.langBound = "1";
+    btnEn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerUiLanguageSwitch("en");
+    });
+  }
+  if (btnFr && !btnFr.dataset.langBound) {
+    btnFr.dataset.langBound = "1";
+    btnFr.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerUiLanguageSwitch("fr");
+    });
+  }
+
+  let initialLang = "de";
+  try {
+    const stored = localStorage.getItem("uiLanguage");
+    if (stored === "en" || stored === "fr" || stored === "de") {
+      initialLang = stored;
+    }
+  } catch (_) {}
+
+  document.querySelectorAll("[data-lang-menu]").forEach((btn) => {
+    if (btn.dataset.langMenuBound) return;
+    btn.dataset.langMenuBound = "1";
+    const targetLang = btn.getAttribute("data-lang-menu");
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      triggerUiLanguageSwitch(targetLang);
+    });
+  });
+
+  initAccordionSections();
+
+  if (btnDe || btnEn || btnFr) {
+    triggerUiLanguageSwitch(initialLang);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindLanguageSwitcherButtonsNow);
+} else {
+  bindLanguageSwitcherButtonsNow();
+}

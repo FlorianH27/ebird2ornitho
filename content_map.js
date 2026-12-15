@@ -2,12 +2,12 @@ function insertOrUpdateCustomButton() {
     const container = document.querySelector('div > a.alink[href^="javascript:center_city()"]')?.parentElement;
 
     if (!container) {
-        // Container noch nicht da, später erneut versuchen
+        // Container not present yet; retry on next DOM change
         return;
     }
 
     chrome.storage.local.get("ebirdData", ({ ebirdData }) => {
-        // --- Erster Button (Zoom -1) ---
+        // First button (zoom -1)
         let btnZoom1 = container.querySelector('a[data-custom="true"]');
         if (!btnZoom1) {
             btnZoom1 = document.createElement("a");
@@ -18,7 +18,7 @@ function insertOrUpdateCustomButton() {
             container.insertBefore(btnZoom1, container.firstChild);
         }
 
-        // --- Zweiter Button (Zoom -3 bzw. 0.5) ---
+        // Second button (zoom 0.5)
         let btnZoom3 = container.querySelector('a[data-custom="zoom3"]');
         if (!btnZoom3) {
             btnZoom3 = document.createElement("a");
@@ -29,10 +29,11 @@ function insertOrUpdateCustomButton() {
             container.insertBefore(btnZoom3, btnZoom1.nextSibling);
         }
 
-        // Text und Sichtbarkeit aktualisieren
+        // Update label text and visibility
         if (ebirdData?.location && ebirdData.location.trim()) {
-            btnZoom1.textContent = `[auf Umgebung von ${ebirdData.location} zoomen]`;
-            btnZoom3.textContent = `[auf Koordinaten von ${ebirdData.location} zoomen]`;
+            const loc = ebirdData.location.trim();
+            btnZoom1.textContent = t("zoomVicinity", loc);
+            btnZoom3.textContent = t("zoomCoordinates", loc);
         } else {
             btnZoom1.textContent = "";
             btnZoom3.textContent = "";
@@ -51,15 +52,15 @@ function insertOrUpdateCustomButton() {
     });
 }
 
-// 1. Initialer Aufruf beim Laden
+// 1. Initial call on load
 if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", insertOrUpdateCustomButton);
 } else {
     insertOrUpdateCustomButton();
 }
 
-// 2. Beobachten, ob sich das DOM ändert (falls Elemente nachgeladen werden)
-const observer = new MutationObserver((mutations, obs) => {
+// 2. Watch for dynamic DOM changes
+const observer = new MutationObserver(() => {
     const container = document.querySelector('div > a.alink[href^="javascript:center_city()"]')?.parentElement;
     if (container) {
         insertOrUpdateCustomButton();
@@ -71,7 +72,7 @@ observer.observe(document.body, {
     subtree: true
 });
 
-// 3. Listener auf Änderungen im Local Storage
+// 3. Listener for changes in local storage
 chrome.storage.onChanged.addListener((changes, area) => {
     if (area === "local" && changes.ebirdData) {
         insertOrUpdateCustomButton();
