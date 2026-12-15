@@ -64,6 +64,40 @@ function initSettingsMenu() {
   });
 }
 
+async function initVersionBubble() {
+  const versionElement = document.getElementById("versionNumber");
+  const bubbleElement = document.getElementById("newVersionBubble");
+  const manifest = chrome.runtime.getManifest();
+
+  if (versionElement && manifest) {
+    // Render version number without trailing tab so spacing stays compact
+    versionElement.textContent = manifest.version;
+  }
+
+  if (!bubbleElement || !manifest) return;
+
+  const currentVersion = manifest.version;
+  const { installedVersion } = await getStorage("installedVersion");
+
+  if (!installedVersion) {
+    await setStorage({ installedVersion: currentVersion });
+    bubbleElement.style.display = "none";
+    return;
+  }
+
+  if (installedVersion !== currentVersion) {
+    bubbleElement.style.display = "block";
+    await setStorage({ installedVersion: currentVersion });
+
+    // Hide bubble on the first click anywhere in the sidepanel
+    document.addEventListener("click", () => {
+      bubbleElement.style.display = "none";
+    }, { once: true });
+  } else {
+    bubbleElement.style.display = "none";
+  }
+}
+
 // ======================================================
 // Teil 2: Settings Initialisierungen (Storage)
 // ======================================================
@@ -200,6 +234,24 @@ async function inituseAtlasCodesCTSetting() {
   checkbox.addEventListener("change", async () => {
     await setStorage({ useAtlasCodesCT: checkbox.checked });
     console.log(`[eBird2Ornitho] Option 'Atlascodes C/T ignorieren' geändert auf: ${checkbox.checked}`);
+  });
+}
+
+async function initEbirdLabelsSetting() {
+  const checkbox = document.getElementById("enableEbirdLabels");
+  if (!checkbox) return;
+
+  // Initialize default value in storage if not set yet
+  const { enableEbirdLabels } = await getStorage("enableEbirdLabels");
+  const initialValue = enableEbirdLabels !== undefined ? enableEbirdLabels : true;
+  if (enableEbirdLabels === undefined) {
+    await setStorage({ enableEbirdLabels: initialValue });
+  }
+
+  checkbox.checked = initialValue;
+
+  checkbox.addEventListener("change", async () => {
+    await setStorage({ enableEbirdLabels: checkbox.checked });
   });
 }
 
@@ -775,10 +827,12 @@ async function init() {
   initSettingsMenu();
   await initStrassentaubeSetting();
   await inituseAtlasCodesCTSetting();
+  await initEbirdLabelsSetting();
   initHighCountSetting();
   initEbirdSettings();
   initBreedingSetting();
   initCommentsSetting();
+  await initVersionBubble();
 
   initActionButtons();
   initSpeciesFilter();

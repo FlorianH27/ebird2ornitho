@@ -222,8 +222,8 @@ margin-top: 0;
 .settings-item-wrapper {
   display: flex;
   flex-direction: column;
-  gap: calc(4px * var(--zoom-factor));
-  padding: calc(6px * var(--zoom-factor)) calc(8px * var(--zoom-factor));
+  gap: 0;
+  padding: calc(4px * var(--zoom-factor)) calc(8px * var(--zoom-factor));
 }
 
 #settingsMenu label.settings-item {
@@ -241,6 +241,7 @@ margin-top: 0;
   align-items: center;
   justify-content: space-between;
   width: 100%;
+  min-height: calc(24px * var(--zoom-factor));
 }
 
 #settingsMenu label.settings-item input[type="checkbox"] {
@@ -285,7 +286,7 @@ color: #212529;
   margin: 0;
   padding-left: calc(21.5px * var(--zoom-factor));
   padding-right: calc(26px * var(--zoom-factor));
-  padding-top: calc(2px * var(--zoom-factor));
+  padding-top: calc(0px * var(--zoom-factor));
   text-align: justify;
   hyphens: auto;
   -webkit-hyphens: auto;
@@ -390,15 +391,15 @@ white-space: nowrap;
 font-size: calc(13px * var(--zoom-factor));
 color: #333;
 background: #f1f5f9;
-padding: calc(5px * var(--zoom-factor)) calc(5px * var(--zoom-factor)) calc(5px * var(--zoom-factor)) calc(10px * var(--zoom-factor)); /* Oben, Rechts, Unten, Links (mit etwas mehr Luft links) */
+padding: calc(5px * var(--zoom-factor)) calc(5px * var(--zoom-factor)) calc(5px * var(--zoom-factor)) calc(10px * var(--zoom-factor));
 border-radius: calc(6px * var(--zoom-factor));
-min-height: calc(22px * var(--zoom-factor)); /* Neu: Mindesthöhe für mindestens eine Zeile inkl. Padding */
-max-height: calc(120px * var(--zoom-factor)); /* Erhöht, damit auch mehrzeilige Kommentare Platz haben */
+min-height: calc(22px * var(--zoom-factor));
+max-height: calc(120px * var(--zoom-factor));
 overflow-y: auto;
 white-space: pre-wrap;
 font-style: italic;
 display: none;
-margin-top: calc(-6px * var(--zoom-factor)); /* Verringert gezielt den Abstand nach oben zum vorherigen Element */
+margin-top: calc(-6px * var(--zoom-factor));
 }
 
 .comment.empty {
@@ -551,6 +552,57 @@ gap: calc(1px * var(--zoom-factor));
 align-items: center;
 }
 
+#extensionVersionWrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+#versionNumber {
+  margin-right: calc(5px * var(--zoom-factor));
+}
+
+#releaseLink {
+color: inherit;
+text-decoration: none;
+display: inline-flex;
+align-items: center;
+}
+
+#releaseLink:hover {
+color: #1c7ed6;
+text-decoration: underline;
+}
+
+#newVersionBubble {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + calc(6px * var(--zoom-factor)));
+  right: 0;
+  transform: translateX(25%);
+  background: #1c7ed6;
+  color: #fff;
+  font-size: calc(10px * var(--zoom-factor));
+  font-weight: 700;
+  line-height: 1;
+  padding: calc(4px * var(--zoom-factor)) calc(7px * var(--zoom-factor));
+  border-radius: calc(5px * var(--zoom-factor));
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  z-index: 1001;
+}
+
+#newVersionBubble::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: calc(4px * var(--zoom-factor));
+  border-style: solid;
+  border-color: #1c7ed6 transparent transparent transparent;
+}
+
 #footer-right {
 position: absolute;
 right: calc(6px * var(--zoom-factor));
@@ -656,6 +708,19 @@ Bereit
 
 <div id="settingsMenu">
 <div class="settings-section-title">Erweiterte Einstellungen</div>
+
+<div class="settings-item-wrapper">
+<div class="settings-row-top">
+<label class="settings-item">
+<input type="checkbox" id="enableEbirdLabels">
+<span class="settings-title">Übertragene Checklisten markieren</span>
+</label>
+<div class="help-circle-btn" data-target="descEbirdLabels">?</div>
+</div>
+<div id="descEbirdLabels" class="settings-desc-box">
+Zeigt auf eBird ein Label an, ob die Checkliste bereits mit ebird2ornitho übertragen wurde.
+</div>
+</div>
 
 <div class="settings-item-wrapper">
 <div class="settings-row-top">
@@ -831,7 +896,10 @@ Arten in Ornitho einfügen
 
 <div id="footer">
 <div id="footer-center">
-<span id="extensionVersion"></span>
+<span id="extensionVersionWrap">
+<a id="releaseLink" href="https://github.com/FlorianH27/ebird2ornitho/releases/latest" target="_blank" rel="noopener noreferrer" title="Änderungsprotokoll"><span id="extensionVersionPrefix" style="white-space: pre;">ebird2ornitho </span><span id="versionNumber"></span></a>
+<span id="newVersionBubble">Neue Version</span>
+</span>
 <span>© Florian Hatt</span>
 </div>
 <div id="footer-right">
