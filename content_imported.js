@@ -26,6 +26,11 @@
         return key;
     }
 
+    function hasShareChecklistLink() {
+        // Check whether the current DOM contains a share-checklist anchor
+        return Boolean(document.querySelector('[href="#share-checklist"]'));
+    }
+
     function removeBadge() {
         const existingBadge = document.querySelector('#ebird2ornitho-badge');
         if (existingBadge) {
@@ -127,7 +132,8 @@
     }
 
     function tryInsert() {
-        if (!ebirdLabelsEnabled) {
+        // Require both the setting toggle and the share-checklist link in the DOM
+        if (!ebirdLabelsEnabled || !hasShareChecklistLink()) {
             removeBadge();
             return false;
         }
