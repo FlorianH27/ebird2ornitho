@@ -14439,7 +14439,7 @@ Dunkelschnäpper;African Dusky Flycatcher;Gobemouche sombre;afdfly1
 Fanteschnäpper;Little Flycatcher;Gobemouche cendré;ligfly2
 Gelblaufschnäpper;Yellow-footed Flycatcher;Gobemouche à pattes jaunes;yeffly1
 Fante-/Gelblaufschnäpper;Little/Yellow-footed Flycatcher;Gobemouche cendré ou G. à pattes jaunes;y01393
-Grauschnäpper;Spotted Flycatcher;Gobemouche gris;spofly1
+Grauschnäpper;Spotted Flycatcher;Gobemouche gris;spofly2
 Grauschnäpper [striata-Gruppe];Spotted Flycatcher (Spotted);Gobemouche gris (groupe striata);spofly2
 Grauschnäpper (Mittelmeer-Grauschnäpper);Spotted Flycatcher (Mediterranean);Gobemouche gris (tyrrhenica/balearica);spofly3
 Dunke-/Grauschnäpper;African Dusky/Spotted Flycatcher;Gobemouche sombre ou G. gris;y01394
