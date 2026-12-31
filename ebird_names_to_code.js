@@ -14440,9 +14440,9 @@ Fanteschnäpper;Little Flycatcher;Gobemouche cendré;ligfly2
 Gelblaufschnäpper;Yellow-footed Flycatcher;Gobemouche à pattes jaunes;yeffly1
 Fante-/Gelblaufschnäpper;Little/Yellow-footed Flycatcher;Gobemouche cendré ou G. à pattes jaunes;y01393
 Grauschnäpper;Spotted Flycatcher;Gobemouche gris;spofly2
-Grauschnäpper [striata-Gruppe];Spotted Flycatcher (Spotted);Gobemouche gris (groupe striata);spofly2
-Grauschnäpper (Mittelmeer-Grauschnäpper);Spotted Flycatcher (Mediterranean);Gobemouche gris (tyrrhenica/balearica);spofly3
-Dunke-/Grauschnäpper;African Dusky/Spotted Flycatcher;Gobemouche sombre ou G. gris;y01394
+Grau-/Mittelmeer-Grauschnäpper;Spotted/Mediterranean Flycatcher;Gobemouche gris ou G. tyrrhénien;spofly1
+Mittelmeer-Grauschnäpper;Mediterranean Flycatcher;Gobemouche tyrrhénien;spofly3
+Dunkel-/Grauschnäpper;African Dusky/Spotted Flycatcher;Gobemouche sombre ou G. gris;y01394
 Gambagaschnäpper;Gambaga Flycatcher;Gobemouche de Gambaga;gamfly1
 Grau-/Gambagaschnäpper;Spotted/Gambaga Flycatcher;Gobemouche gris ou G. de Gambaga;y01395
 Dunkel-/Grau-/Gambagaschnäpper;African Dusky/Spotted/Gambaga Flycatcher;Gobemouche sombre, G. gris ou G. de Gambaga;y01396
